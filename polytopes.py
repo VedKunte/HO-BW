@@ -87,6 +87,42 @@ def effects_ve_in(st_in, destination='./polytopes/effects_ve_in.txt'):
             print(*list1[i])
     sys.stdout = o
 
+def max_tensor(eff_A, eff_B, destination):
+
+
+    o = sys.stdout
+
+    eff_prod = []
+    for e in eff_A:
+        for f in eff_B:
+            eff_prod += [np.kron(e,f).flatten()]
+    eff_prod2 = [e for e in eff_prod if not np.array_equal(e,np.zeros(np.shape(eff_prod)[1]))]
+    list1 = []
+    for e in eff_prod2:
+        list1 += [np.concatenate([-1*e,[0]])]
+        list1 += [np.concatenate([e,[-1]])]
+
+    list1_rational = []
+    for i in range(len(list1)):
+        list1_rational += [[Fraction(j) for j in list1[i]]]
+
+    list1_int = []
+    for i in range(len(list1_rational)):
+        list1_int += [lcm(*[j.denominator for j in list1_rational[i]])*np.array(list1_rational[i])]
+
+    list_norm =  np.array(np.concatenate([np.zeros(np.shape(eff_prod)[1]-1), [1, -1]]), dtype = np.int64)
+
+    
+    with open(destination, 'w') as f:
+        sys.stdout = f
+        print("Equations" + '\n')
+        print(*list_norm)
+        print('\n')
+        print("Inequalities" + '\n')
+        for i in range(len(list1_rational)):
+            print(*[round(j) for j in list1_int[i]])
+    sys.stdout = o
+
 
 
 def import_verts(ve_out):
@@ -180,7 +216,7 @@ def find_instruments(transf, dims):
 
     ins = []
 
-    for i in range(1,len(transf)):
+    for i in range(0,len(transf)):
         for j in range(i,(len(transf))):
             if np.array_equal((transf[i]+transf[j])[dims[0]*(dims[1]-1):], np.concatenate([np.zeros(dims[0]-1),[1]])):
                 ins += [[transf[i],transf[j]]]
@@ -282,34 +318,42 @@ def process_ve_in(transf, dims, destination='./polytopes/process_ve_in.txt'):
         for each party.
     dims : list
         A list/tuple of integers corresponding to the dimensions (i.e. the size of the state vectors) 
-        of the input and output systems.
+        of the input and output systems. 
+        For non-trivial P and F systems, the dimension information should still be a pair with 1 being the input and output dimension, respectively.
     destination :  str
         Path to the file where the output must be saved.
     """
 
+    if int(len(dims)/2) != len(transf):
+        ValueError(" The number of parties is incosistent.")
+
+    if not all([np.array(transf[i]).shape[1]  == np.prod(dims[2*i:2*i+2])  for i in range(num_parties)]):
+        ValueError(" Mismatch between the operations and the dimensions of the parties. ")
+
     o = sys.stdout
-    transf = np.array(transf)
+    num_parties = len(transf)
 
-    for i in range(len(transf)):
-        if np.array_equal(transf[i], np.zeros([transf.shape[1], transf.shape[1]])):
-            del transf[i] 
-
-
-    transf_prod = transf
+    transf_copy = [[t for t in transf[i]] for i in range(num_parties)]
+    for j in range(num_parties):
+        for i in range(len(transf_copy[j])):
+            if np.array_equal(transf_copy[j][i], np.zeros(np.array(transf_copy[j]).shape[1])):
+                del transf_copy[j][i] 
+                break
+    transf = [np.array(t) for t in transf_copy]
+    transf_prod = transf[0]
     temp =[]
-
-    for j in range(len(transf_prod)):
-        for k in range(1,len(transf)):
-            temp += [np.kron(transf_prod[j], transf[k])]
-    transf_prod = temp
-    temp =[]
+    for k in range(1,num_parties):
+        for j in range(len(transf_prod)):
+            for i in range(len(transf[k])):
+                temp += [np.kron(transf_prod[j], transf[k][i])]
+        transf_prod = temp
+        temp =[]
 
     transf_prod_red = [pick_only_allowed(i,dims) for i in transf_prod]
 
     list1 = []
     for i in range(len(transf_prod_red)):
         list1 += [np.concatenate([-1*transf_prod_red[i],[0]])]
-        list1 += [np.concatenate([transf_prod_red[i],[-1]])]
     list1 += [np.concatenate([np.concatenate([np.zeros(np.shape(transf_prod_red)[1]-1),[1]]),[-1]])]
     list1 += [np.concatenate([-np.concatenate([np.zeros(np.shape(transf_prod_red)[1]-1),[1]]),[1]])]
 
