@@ -324,14 +324,15 @@ def process_ve_in(transf, dims, destination='./polytopes/process_ve_in.txt'):
         Path to the file where the output must be saved.
     """
 
+    o = sys.stdout
+    num_parties = len(transf)
+
     if int(len(dims)/2) != len(transf):
         ValueError(" The number of parties is incosistent.")
 
     if not all([np.array(transf[i]).shape[1]  == np.prod(dims[2*i:2*i+2])  for i in range(num_parties)]):
         ValueError(" Mismatch between the operations and the dimensions of the parties. ")
 
-    o = sys.stdout
-    num_parties = len(transf)
 
     transf_copy = [[t for t in transf[i]] for i in range(num_parties)]
     for j in range(num_parties):
