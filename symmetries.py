@@ -115,7 +115,7 @@ def remove_duplicates(list1):
     i=0
     while i < len(list1):
         for j in range(i+1, len(list1)):
-            if np.array_equal(list1[i], list1[j]):
+            if np.allclose(list1[i], list1[j]):
                 indices += [j]
         list1 = np.delete(list1, indices, axis = 0)
         indices = []
@@ -163,7 +163,7 @@ def eq_classes_channels(chan, sys_info):
         eq_class = remove_duplicates([rel@remaining_chans[0] for rel in rel_prod])
         for eq in eq_class:
             for j in range(len(remaining_chans)):
-                if np.array_equal(eq, remaining_chans[j]):
+                if np.allclose(eq, remaining_chans[j]):
                     indices += [j]
             remaining_chans = np.delete(remaining_chans, indices, axis =0)
             indices = []
@@ -207,17 +207,17 @@ def eq_classes_proc(proc_set, sys_info):
                 temp += [np.kron(rel_prod[j], rel_sys[i][k])]
         rel_prod = temp
         temp =[]    
-    rel_prod_red = [pick_only_allowed(pick_only_allowed(m, dims).transpose(), dims) for m in rel_prod]
+    rel_prod_red = [np.matrix(pick_only_allowed(np.matrix(pick_only_allowed(m, dims)).T, dims)) for m in rel_prod]
 
     class_sets = []
     eq_class = []
     indices = []
     remaining_procs = np.array(proc_set.copy())
     while len(remaining_procs) > 0:
-        eq_class = remove_duplicates([rel@remaining_procs[0] for rel in rel_prod_red])
+        eq_class = remove_duplicates(rel_prod_red@remaining_procs[0])
         for eq in eq_class:
             for j in range(len(remaining_procs)):
-                if np.array_equal(eq, remaining_procs[j]):
+                if np.allclose(eq, remaining_procs[j]):
                     indices += [j]
             remaining_procs = np.delete(remaining_procs, indices, axis =0)
             indices = []
