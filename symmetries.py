@@ -141,7 +141,7 @@ def eq_classes_channels(chan, sys_info):
         the input and output systems.
     """
 
-    dims = [i[0]**(i[1]-1)+1 for i in sys_info]
+    dims = [i[0]*(i[1]-1)+1 for i in sys_info]
     num_sys = len(sys_info)
 
     rel_sys = [relabellings(s) for s in sys_info]
@@ -194,7 +194,7 @@ def eq_classes_proc(proc_set, sys_info):
     in its current state.
     """
 
-    dims = [i[0]**(i[1]-1)+1 for i in sys_info]
+    dims = [i[0]*(i[1]-1)+1 for i in sys_info]
     num_sys = len(sys_info)
 
     rel_sys = [relabellings(s) for s in sys_info]
