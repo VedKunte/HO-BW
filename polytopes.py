@@ -281,7 +281,7 @@ def allowed_terms(dims):
     num_parties = int(len(dims)/2)
     chan_allowed = [1]
     for i in range(num_parties):
-        chan_allowed = np.kron(chan_allowed, np.concatenate([np.ones(dims[2*i-2]*(dims[2*i-1]-1)),np.concatenate([np.zeros(dims[2*i-2]-1),[1]])]))
+        chan_allowed = np.kron(chan_allowed, np.concatenate([np.ones(dims[2*i]*(dims[2*i+1]-1)),np.concatenate([np.zeros(dims[2*i]-1),[1]])]))
     allowed = np.ones(len(chan_allowed)) - chan_allowed
     allowed[-1] = 1
     return allowed
