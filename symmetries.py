@@ -143,8 +143,9 @@ def eq_classes_channels(chan, sys_info):
 
     dims = [i[0]*(i[1]-1)+1 for i in sys_info]
     num_sys = len(sys_info)
+    sys_reordered = np.array(sys_info).reshape(-1,2,2)[:,[1,0]].reshape(-1,2)
 
-    rel_sys = [relabellings(s) for s in sys_info]
+    rel_sys = [relabellings(s) for s in sys_reordered]
 
     rel_prod = rel_sys[0]
     temp = []
