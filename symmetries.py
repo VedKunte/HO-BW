@@ -1,4 +1,5 @@
 import numpy as np
+import sympy
 from polytopes import *
 
 
@@ -233,4 +234,102 @@ def eq_classes_proc(proc_set, sys_info):
 
         
 
+def process_classes_ve_in(transf, sys_info, destination='./polytopes/Vertex_enum_inputs/process_classes_ve_in.txt', symmetries = True):
 
+    """Generate a text file to act as the input for PANDA vertex enumeration to find 
+    the set of equivalence classes of the vertices of the polytope of all processes between the given systems.
+    Currently only works when all systems are gdits.
+    
+    Parameters
+    ----------
+    transf : list of np.ndarrays or np.ndarray
+        A tuple/list of list of all extremal normalization non-preserving and non-increasing transformations
+        for each party.
+    dims : list
+        A list/tuple of integers corresponding to the dimensions (i.e. the size of the state vectors) 
+        of the input and output systems. 
+        For non-trivial P and F systems, the dimension information should still be a pair with 1 being the input and output dimension, respectively.
+    destination :  str
+        Path to the file where the output must be saved.
+    symmeties : bool
+        If True then returns the ve_in file for equivalence classes, and if False then returns the ve_in file for all vertices.
+    """
+
+
+    o = sys.stdout
+    num_parties = len(transf)
+    dims = [i[0]*(i[1]-1)+1 for i in sys_info]
+    num_sys = len(sys_info)
+    sys_reordered = np.array(sys_info).reshape(-1,2,2)[:,[1,0]].reshape(-1,2)
+    dims_reordered = [i[0]*(i[1]-1)+1 for i in sys_reordered]
+
+    if int(len(dims)/2) != len(transf):
+        ValueError(" The number of parties is incosistent.")
+
+    if not all([np.array(transf[i]).shape[1]  == np.prod(dims[2*i:2*i+2])  for i in range(num_parties)]):
+        ValueError(" Mismatch between the operations and the dimensions of the parties. ")
+
+    if symmetries == True:
+        names = sympy.symbols(''.join([' x'+str(i) for i in range(int(sum(allowed_terms(dims))))]))
+        rel_sys = [relabellings(s) for s in sys_reordered]
+        for i in range(num_sys):
+            if np.mod(i,2) == 0:
+                rel_sys[i] = [r.T for r in rel_sys[i]]
+
+        rel_prod=[]
+        for i in range(num_sys):
+            eye1 = np.eye(int(np.prod(dims_reordered[:i])))
+            eye2 = np.eye(int(np.prod(dims_reordered[i+1:])))
+            for k in range(len(rel_sys[i])):
+                rel_prod += [np.kron(np.kron(eye1, rel_sys[i][k]), eye2)]   
+        rel_prod_red = remove_duplicates([np.matrix(pick_only_allowed(np.matrix(pick_only_allowed(m, dims)).T, dims)) for m in rel_prod])
+
+
+    transf_copy = [[t for t in transf[i]] for i in range(num_parties)]
+    for j in range(num_parties):
+        for i in range(len(transf_copy[j])):
+            if np.array_equal(transf_copy[j][i], np.zeros(np.array(transf_copy[j]).shape[1])):
+                del transf_copy[j][i] 
+                break
+    transf = [np.array(t) for t in transf_copy]
+    transf_prod = transf[0]
+    temp =[]
+    for k in range(1,num_parties):
+        for j in range(len(transf_prod)):
+            for i in range(len(transf[k])):
+                temp += [np.kron(transf_prod[j], transf[k][i])]
+        transf_prod = temp
+        temp =[]
+
+    transf_prod_red = remove_duplicates([pick_only_allowed(i,dims) for i in transf_prod])
+
+    list1 = []
+    for i in range(len(transf_prod_red)):
+        list1 += [np.concatenate([-1*transf_prod_red[i],[0]])]
+    list1 += [np.concatenate([np.concatenate([np.zeros(np.shape(transf_prod_red)[1]-1),[1]]),[-1]])]
+    list1 += [np.concatenate([-np.concatenate([np.zeros(np.shape(transf_prod_red)[1]-1),[1]]),[1]])]
+
+    list1_rational = []
+    for i in range(len(list1)):
+        list1_rational += [[Fraction(j) for j in list1[i]]]
+
+    list1_int = []
+    for i in range(len(list1_rational)):
+        list1_int += [lcm(*[j.denominator for j in list1_rational[i]])*np.array(list1_rational[i])]
+
+        
+    with open(destination, 'w') as f:
+        sys.stdout = f
+        if symmetries == True:
+            print('Names:\n')
+            print(*names)
+            print('\nMaps:\n')
+
+            maps = np.array([sympy.nsimplify(r@names) for r in rel_prod_red]).reshape(-1,len(names)).tolist()
+            for m in maps:
+                print(*m)
+            print('\n')
+        print("Inequalities" + '\n')
+        for i in range(len(list1_rational)):
+            print(*[round(j) for j in list1_int[i]])
+    sys.stdout = o
